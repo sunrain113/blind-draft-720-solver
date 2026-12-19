@@ -1,0 +1,42 @@
+{
+  "title": "blind-draft-720-solver: Zero-Dependency 720-Permutation Lineup Optimizer & Anti-Dead-Deal Seed Guardrail in Vanilla JS",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "DraftBlind Engineering",
+      "affiliation": "DraftBlind"
+    }
+  ],
+  "description": "Zero-dependency ECMAScript module implementing exhaustive P(6,5) = 720 permutation evaluation, specialist out-of-position penalties (GK/QB -28 OVR), weighted 5-trait player-builder synergy math, and deterministic Mulberry32 anti-dead-deal deck generation for daily blind sports draft games (82-0 basketball, 38-0 soccer, and 17-0 football).",
+  "keywords": [
+    "combinatorial optimization",
+    "permutation solver",
+    "daily sports game",
+    "deterministic PRNG",
+    "javascript",
+    "sports simulation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://draftblind.com/",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://draftblind.com/build-a-bucket",
+      "relation": "isReferencedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://draftblind.com/soccer-draft-game",
+      "relation": "isReferencedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://draftblind.com/football-draft-game",
+      "relation": "isReferencedBy",
+      "resource_type": "software"
+    }
+  ]
+}

@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blind Draft 720-Permutation Solver &amp; Playable Sandbox — DraftBlind MIT Engine</title>
+  <meta name="description" content="Interactive zero-dependency P(6,5) = 720 permutation lineup optimizer and playable 6-pick blind sports draft sandbox (82-0 Basketball, Build a Bucket, 38-0 Soccer, 17-0 Football).">
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #13171d;
+      --card: #191f28;
+      --border: #28313f;
+      --text: #f3f6fb;
+      --muted: #98a4b5;
+      --gold: #f5b942;
+      --emerald: #34d399;
+      --sky: #38bdf8;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .shell { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+    .hdr {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.02em; color: var(--text); }
+    .brand span { color: var(--gold); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; background: rgba(245,185,66,0.14);
+      color: var(--gold); border: 1px solid rgba(245,185,66,0.35);
+    }
+    h1 { font-size: clamp(1.45rem, 3.2vw, 2rem); margin: 18px 0 8px; line-height: 1.2; }
+    .lead { color: var(--muted); margin: 0 0 18px; max-width: 760px; font-size: 0.96rem; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--panel); border: 1px solid var(--border);
+      padding: 12px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .chip {
+      min-height: 40px; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-weight: 700; font-size: 0.86rem; cursor: pointer;
+    }
+    .chip.active { background: var(--gold); color: #0b0d10; border-color: var(--gold); }
+    .chip.sec { border-color: rgba(56,189,248,0.45); color: var(--sky); }
+    .stage {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    @media (min-width: 760px) {
+      .stage { grid-template-columns: 1.05fr 1fr; }
+    }
+    .deal-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .deal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .jersey-row { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; }
+    .jersey {
+      width: 64px; height: 64px; border-radius: 12px;
+      display: grid; place-items: center; font-weight: 900; font-size: 1.35rem;
+      background: linear-gradient(145deg, #222b38, #121720);
+      border: 2px solid var(--gold); color: var(--gold); flex-shrink: 0;
+    }
+    .clue-title { font-size: 1.18rem; font-weight: 800; margin: 0 0 4px; }
+    .clue-sub { color: var(--muted); font-size: 0.88rem; margin: 0; }
+    .mask-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .mask-pill {
+      padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(56,189,248,0.12); color: var(--sky); border: 1px solid rgba(56,189,248,0.28);
+    }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .slot-btn {
+      min-height: 58px; padding: 8px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .slot-btn:hover:not(:disabled) { border-color: var(--gold); }
+    .slot-btn:disabled { opacity: 0.65; cursor: default; }
+    .slot-btn.locked { border-color: rgba(52,211,153,0.45); background: rgba(52,211,153,0.08); }
+    .slot-btn.bench { border-style: dashed; }
+    .slot-k { font-size: 0.76rem; font-weight: 800; color: var(--gold); }
+    .slot-v { font-size: 0.82rem; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .report {
+      margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kpi span { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .kpi strong { font-size: 1.25rem; color: var(--text); }
+    .kpi.gold strong { color: var(--gold); }
+    .kpi.emerald strong { color: var(--emerald); }
+    .kpi.sky strong { color: var(--sky); }
+    .hist { display: flex; align-items: flex-end; gap: 4px; height: 92px; padding: 12px 8px 4px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); margin: 10px 0; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .bar-fill { width: 100%; background: var(--sky); border-radius: 4px 4px 0 0; min-height: 3px; }
+    .bar-fill.opt { background: var(--gold); }
+    .bar-lbl { font-size: 0.68rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 10px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; }
+    .grid-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+    .link-card {
+      display: block; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; color: var(--text);
+    }
+    .link-card strong { display: block; color: var(--gold); margin-bottom: 3px; }
+    .link-card span { font-size: 0.83rem; color: var(--muted); }
+    .ftr { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hdr">
+      <div class="brand">Draft<span>Blind</span> &middot; 720 Solver Lab</div>
+      <span class="badge">MIT Open-Source &middot; Zero External Fetch</span>
+    </header>
+
+    <main>
+      <h1>Blind Sports Draft 720-Permutation Solver &amp; Mini Sandbox</h1>
+      <p class="lead">
+        Play a 6-card blind hand with eras and ratings masked as <code>??</code>, or run an instant exhaustive
+        <strong>P(6,5) = 720</strong> permutation solve to compare your locked lineup against the mathematical ceiling.
+        Powered by the open-source solver extracted from <a href="https://draftblind.com/" rel="noopener">DraftBlind</a>.
+      </p>
+
+      <div class="toolbar" role="toolbar" aria-label="Sport and mode selector">
+        <button type="button" class="chip active" data-board="nba_squad">Basketball 82-0 Squad</button>
+        <button type="button" class="chip" data-board="hoops_bap">Build a Bucket (5-Trait)</button>
+        <button type="button" class="chip" data-board="soccer_squad">Soccer 38-0 XI (GK -28)</button>
+        <button type="button" class="chip" data-board="nfl_squad">Football 17-0 (QB -28)</button>
+        <button type="button" class="chip sec" id="new-seed-btn">New Guarded Seed</button>
+        <button type="button" class="chip sec" id="auto-solve-btn">Instant 720 Solve</button>
+      </div>
+
+      <section class="stage" aria-label="Interactive blind draft workbench">
+        <div class="deal-card">
+          <div>
+            <div class="deal-top">
+              <span class="badge" id="pick-counter">Pick 1 of 6</span>
+              <span style="font-size:0.8rem;color:var(--muted)" id="seed-readout">Seed #202612</span>
+            </div>
+            <div class="jersey-row">
+              <div class="jersey" id="card-num">#23</div>
+              <div>
+                <p class="clue-title" id="card-clue">Loading scouting clue...</p>
+                <p class="clue-sub" id="card-hint">Lock into 1 of 5 active slots or spend your 1 Bench reserve.</p>
+                <div class="mask-row" id="card-masks">
+                  <span class="mask-pill">Era ??</span>
+                  <span class="mask-pill">OVR ??</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted)">
+            Keyboard: <code>1-5</code> lock active slot &middot; <code>B</code> lock Bench
+          </div>
+        </div>
+
+        <div>
+          <div class="slots" id="slots-grid"></div>
+        </div>
+      </section>
+
+      <section class="report" id="report-box">
+        <div class="kpis">
+          <div class="kpi gold"><span>Your Locked OVR</span><strong id="kpi-user-ovr">--</strong></div>
+          <div class="kpi emerald"><span>720 Optimal Ceiling</span><strong id="kpi-opt-ovr">--</strong></div>
+          <div class="kpi sky"><span>Placement Efficiency</span><strong id="kpi-eff">--</strong></div>
+          <div class="kpi"><span>720 OVR Spread</span><strong id="kpi-spread">--</strong></div>
+        </div>
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:4px" id="solve-caption">
+          Finish all 6 picks (or click Instant 720 Solve) to inspect the full 720-permutation distribution and optimal swap assignment.
+        </div>
+        <div class="hist" id="hist-box" aria-label="720 permutation OVR histogram"></div>
+        <div id="table-wrap"></div>
+      </section>
+
+      <section class="report" aria-label="Full 178-card online boards">
+        <h2 style="margin:0 0 6px;font-size:1.15rem">Play the Full 178-Card Daily Matrix on DraftBlind</h2>
+        <p style="margin:0;color:var(--muted);font-size:0.88rem">
+          This sandbox bundles 8-card demonstration pools per sport. Play the full 178-card calibrated daily boards, Swap &amp; Re-sim endgame puzzles, and 1v1 same-seed challenge links in your browser (free, zero sign-up):
+        </p>
+        <div class="grid-links">
+          <a class="link-card" href="https://draftblind.com/" rel="noopener">
+            <strong>Basketball Draft Game (82-0)</strong>
+            <span>88-card blind 5-position hoops lineup &amp; playoff gauntlet</span>
+          </a>
+          <a class="link-card" href="https://draftblind.com/build-a-bucket" rel="noopener">
+            <strong>Build a Bucket (5-Trait Builder)</strong>
+            <span>55-card active player builder with Guard &amp; Big weights</span>
+          </a>
+          <a class="link-card" href="https://draftblind.com/soccer-draft-game" rel="noopener">
+            <strong>Soccer Draft Game (38-0 XI)</strong>
+            <span>5-core world football lineup with specialist GK -28 rule</span>
+          </a>
+          <a class="link-card" href="https://draftblind.com/build-a-soccer-player" rel="noopener">
+            <strong>Build a Soccer Player</strong>
+            <span>Striker &amp; Playmaker 5-trait footballer builder (max 1 GK)</span>
+          </a>
+          <a class="link-card" href="https://draftblind.com/football-draft-game" rel="noopener">
+            <strong>Football Draft Game (17-0)</strong>
+            <span>Blind QB / RB / WR / TE / DEF roster &amp; Title Bowl sim</span>
+          </a>
+          <a class="link-card" href="https://draftblind.com/build-a-football-player" rel="noopener">
+            <strong>Build a Football Player (17-0)</strong>
+            <span>QB vs. Skill/Athlete 5-trait gridiron superstar builder</span>
+          </a>
+        </div>
+        <p style="margin:12px 0 0;font-size:0.83rem;color:var(--muted)">
+          Strategy &amp; math references:
+          <a href="https://draftblind.com/82-0-game-best-players" rel="noopener">82-0 Game Best Players &amp; 80/70 Chemistry Guide</a>
+          &middot;
+          <a href="https://draftblind.com/games-like-82-0" rel="noopener">Games Like 82-0 Comparison</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="ftr">
+      MIT License &middot; Zero-dependency vanilla JavaScript solver &amp; HTML5 demo for <a href="https://draftblind.com/" rel="noopener">draftblind.com</a>.
+      Independent fan simulation; uses 100% original jersey numbers and scouting archetypes, not affiliated with or endorsed by the NBA, NFL, FIFA, UEFA, or any league or club.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      function mulberry32(seed) {
+        var t = seed >>> 0;
+        return function () {
+          t += 0x6d2b79f5;
+          var r = Math.imul(t ^ (t >>> 15), t | 1);
+          r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      var BOARDS = {
+        nba_squad: {
+          mode: 'squad', games: 82, cap: 94, specialist: null, axes: ['spacing', 'defense', 'playmaking'],
+          slots: ['PG', 'SG', 'SF', 'PF', 'C'],
+          pool: [
+            { id: 'n1', num: '#30', name: 'Deep-Range Chef', clue: 'Off-dribble 30-foot gravity & motion engine', era: '2015-16 Peak', pos: 'PG', alt: ['SG'], ovr: 95, axes: { spacing: 99, defense: 78, playmaking: 93 }, stats: { '3pt': 99, ath: 84, pass: 92, def: 78, clutch: 95 } },
+            { id: 'n2', num: '#23', name: 'Midrange Sovereign', clue: 'Ten scoring titles & lockdown perimeter stalker', era: '1995-96 Peak', pos: 'SG', alt: ['SF'], ovr: 96, axes: { spacing: 86, defense: 96, playmaking: 88 }, stats: { '3pt': 85, ath: 97, pass: 88, def: 96, clutch: 99 } },
+            { id: 'n3', num: '#6', name: 'Freight-Train Point Forward', clue: 'Chase-down blocks & full-court skip-pass maestro', era: '2012-13 Peak', pos: 'SF', alt: ['PF', 'PG'], ovr: 96, axes: { spacing: 88, defense: 94, playmaking: 95 }, stats: { '3pt': 87, ath: 98, pass: 95, def: 94, clutch: 95 } },
+            { id: 'n4', num: '#21', name: 'Bank-Shot Anchor', clue: '45-degree glass Touch & silent paint fortress', era: '2002-03 Peak', pos: 'PF', alt: ['C'], ovr: 94, axes: { spacing: 78, defense: 97, playmaking: 84 }, stats: { '3pt': 72, ath: 88, pass: 84, def: 97, clutch: 93 } },
+            { id: 'n5', num: '#15', name: 'Sombor Triple-Double Hub', clue: 'One-hand touch passes from the elbows', era: '2023-24 Peak', pos: 'C', alt: ['PF'], ovr: 95, axes: { spacing: 89, defense: 83, playmaking: 98 }, stats: { '3pt': 88, ath: 82, pass: 98, def: 83, clutch: 94 } },
+            { id: 'n6', num: '#41', name: 'One-Legged Fadeaway Stretch', clue: 'High-release elbow jumper & 50-40-90 floor spacer', era: '2010-11 Peak', pos: 'PF', alt: ['C'], ovr: 92, axes: { spacing: 95, defense: 78, playmaking: 81 }, stats: { '3pt': 94, ath: 80, pass: 81, def: 78, clutch: 96 } },
+            { id: 'n7', num: '#12', name: 'Streaky Bench Spark', clue: 'High-volume second-unit heat check guard', era: 'Rebuild Stint', pos: 'PG', alt: [], ovr: 77, axes: { spacing: 76, defense: 67, playmaking: 74 }, stats: { '3pt': 78, ath: 76, pass: 74, def: 66, clutch: 72 } },
+            { id: 'n8', num: '#3', name: ' perimeter Lock Wing', clue: 'Corner sniper & full-court ball pressure', era: 'Contender Stint', pos: 'SG', alt: ['SF'], ovr: 86, axes: { spacing: 88, defense: 91, playmaking: 78 }, stats: { '3pt': 89, ath: 86, pass: 78, def: 92, clutch: 83 } }
+          ]
+        },
+        hoops_bap: {
+          mode: 'build', games: 82, cap: 97, slots: ['3pt', 'ath', 'pass', 'def', 'clutch'],
+          weights: { '3pt': 1.15, ath: 1.0, pass: 1.15, def: 0.9, clutch: 1.0 },
+          poolRef: 'nba_squad'
+        },
+        soccer_squad: {
+          mode: 'squad', games: 38, cap: 90, specialist: 'GK', axes: ['attack', 'control', 'defense'],
+          slots: ['ST', 'WING', 'MID', 'DEF', 'GK'],
+          pool: [
+            { id: 's1', num: '#14', name: 'Highbury Glider', clue: 'Far-post side-foot curl & 20G/20A invincible pace', era: '2003-04 Invincible', pos: 'ST', alt: ['WING'], ovr: 94, axes: { attack: 97, control: 88, defense: 68 } },
+            { id: 's2', num: '#10', name: 'False-Nine Maestro', clue: '91-goal calendar year & low-center slalom bursts', era: '2011-12 Peak', pos: 'WING', alt: ['ST', 'MID'], ovr: 96, axes: { attack: 99, control: 98, defense: 70 } },
+            { id: 's3', num: '#8', name: 'Metronome Interior', clue: 'La Croqueta escapes in phone-booth midfield presses', era: '2010-11 Peak', pos: 'MID', alt: ['WING'], ovr: 92, axes: { attack: 85, control: 98, defense: 81 } },
+            { id: 's4', num: '#4', name: 'Colossus Sweeper Stopper', clue: 'Zero times dribbled past across a treble chase', era: '2018-19 Peak', pos: 'DEF', alt: [], ovr: 92, axes: { attack: 72, control: 85, defense: 97 } },
+            { id: 's5', num: '#1', name: 'Midfield-Line Sweeper GK', clue: 'Outside-the-box headers & one-on-one spread blocks', era: '2013-14 Peak', pos: 'GK', alt: [], ovr: 92, axes: { attack: 68, control: 89, defense: 96 } },
+            { id: 's6', num: '#17', name: 'Half-Space Whipped Crosser', clue: 'Early low-driven corridor assists behind high lines', era: '2022-23 Treble', pos: 'MID', alt: [], ovr: 91, axes: { attack: 90, control: 95, defense: 77 } },
+            { id: 's7', num: '#9', name: 'Poacher Bench Cameo', clue: 'Late stoppage tap-in specialist with low press work', era: 'Late Career', pos: 'ST', alt: [], ovr: 78, axes: { attack: 81, control: 68, defense: 62 } },
+            { id: 's8', num: '#2', name: 'Overlapping Wingback', clue: 'Touchline recovery sprints & early cutbacks', era: 'Prime Season', pos: 'DEF', alt: ['MID'], ovr: 86, axes: { attack: 80, control: 84, defense: 89 } }
+          ]
+        },
+        nfl_squad: {
+          mode: 'squad', games: 17, cap: 92, specialist: 'QB', axes: ['offense', 'trenches', 'defense'],
+          slots: ['QB', 'RB', 'WR', 'TE', 'DEF'],
+          pool: [
+            { id: 'f1', num: '#15', name: 'No-Look Scrambler', clue: '5,000-yard cross-body lasers outside the pocket', era: '50-TD MVP Season', pos: 'QB', alt: [], ovr: 95, axes: { offense: 98, trenches: 84, defense: 70 } },
+            { id: 'f2', num: '#21', name: '31-TD Dual-Threat Back', clue: 'Red-zone jump cuts & halfback option tosses', era: '2006 Record Peak', pos: 'RB', alt: ['WR'], ovr: 94, axes: { offense: 95, trenches: 88, defense: 70 } },
+            { id: 'f3', num: '#80', name: 'Slant-Route Perfectionist', clue: '22 touchdowns in 12 games & effortless separation', era: '1987 Peak', pos: 'WR', alt: [], ovr: 96, axes: { offense: 99, trenches: 82, defense: 72 } },
+            { id: 'f4', num: '#87', name: 'Seam-Splitting Tight End', clue: '17-TD red-zone mismatch & heavy inline seal blocks', era: '2011 Peak', pos: 'TE', alt: ['WR'], ovr: 94, axes: { offense: 94, trenches: 93, defense: 75 } },
+            { id: 'f5', num: '#99', name: 'Interior Disruption Force', clue: '20.5 sacks from defensive tackle against double teams', era: '2018 DPOY Peak', pos: 'DEF', alt: [], ovr: 96, axes: { offense: 68, trenches: 98, defense: 99 } },
+            { id: 'f6', num: '#18', name: 'Audible Field General', clue: '55-touchdown hurry-up line-of-scrimmage surgeon', era: '2013 Record Peak', pos: 'QB', alt: [], ovr: 95, axes: { offense: 98, trenches: 83, defense: 68 } },
+            { id: 'f7', num: '#84', name: 'Deep-Post Vertical Ace', clue: '23 receiving scores & one-hand boundary grabs', era: '2007 Undefeated Reg', pos: 'WR', alt: [], ovr: 94, axes: { offense: 97, trenches: 78, defense: 70 } },
+            { id: 'f8', num: '#33', name: 'Short-Yardage Plodder', clue: 'Goal-line bruiser with limited passing-down burst', era: 'journeyman Year', pos: 'RB', alt: [], ovr: 77, axes: { offense: 75, trenches: 79, defense: 66 } }
+          ]
+        }
+      };
+
+      var state = { boardKey: 'nba_squad', seed: 202619, deck: [], idx: 0, locked: {}, bench: null, solved: null };
+
+      function ovrToWins(ovr, games, cap, pow) {
+        if (ovr >= cap) return games;
+        var t = Math.max(0, Math.min(1, (ovr - 48) / Math.max(1, cap - 48)));
+        return Math.max(1, Math.min(games - 1, Math.round(games * (0.08 + 0.92 * Math.pow(t, pow)))));
+      }
+
+      function scoreLineup(map, b) {
+        if (b.mode === 'build') {
+          var wSum = 0, wTot = 0, minS = 99, h70 = 0, h80 = 0;
+          for (var i = 0; i < b.slots.length; i++) {
+            var sk = b.slots[i];
+            var c = map[sk];
+            var v = (c && c.stats && c.stats[sk]) || 60;
+            var w = b.weights[sk] || 1;
+            wSum += v * w; wTot += w;
+            if (v < minS) minS = v;
+            if (v < 70) h70++; else if (v < 80) h80++;
+          }
+          var syn = (minS >= 88 ? 2 : 0) - h70 * 4 - h80 * 2;
+          var ovrB = Math.max(40, Math.min(99, Math.round(wSum / wTot + syn)));
+          return { ovr: ovrB, wins: ovrToWins(ovrB, b.games, b.cap, 1.5), nat: minS };
+        }
+        var sum = 0, nat = 0, specMis = false;
+        var ax = {}; ax[b.axes[0]] = 0; ax[b.axes[1]] = 0; ax[b.axes[2]] = 0;
+        for (var j = 0; j < b.slots.length; j++) {
+          var pos = b.slots[j];
+          var card = map[pos];
+          var eff = 40;
+          if (card) {
+            if (card.pos === pos) { eff = card.ovr; nat++; }
+            else if (card.alt && card.alt.indexOf(pos) !== -1) eff = Math.max(40, card.ovr - 4);
+            else if (b.specialist && (pos === b.specialist || card.pos === b.specialist)) { eff = Math.max(35, card.ovr - 28); specMis = true; }
+            else eff = Math.max(35, card.ovr - 16);
+            ax[b.axes[0]] += card.axes[b.axes[0]];
+            ax[b.axes[1]] += card.axes[b.axes[1]];
+            ax[b.axes[2]] += card.axes[b.axes[2]];
+          }
+          sum += eff;
+        }
+        var a0 = Math.round(ax[b.axes[0]] / 5), a1 = Math.round(ax[b.axes[1]] / 5), a2 = Math.round(ax[b.axes[2]] / 5);
+        var chem = (nat === 5 ? 2 : 0) + (a0 >= 80 && a1 >= 80 && a2 >= 80 ? 3 : 0)
+          - (a0 < 70 ? 3 : 0) - (a1 < 70 ? 3 : 0) - (a2 < 70 ? 3 : 0) - (specMis ? 2 : 0);
+        var ovr = Math.max(40, Math.min(99, Math.round(sum / 5 + chem)));
+        return { ovr: ovr, wins: ovrToWins(ovr, b.games, b.cap, 1.55), nat: nat };
+      }
+
+      function solve720(deck, b) {
+        var used = [false, false, false, false, false, false];
+        var cur = {}, all = [], hist = {};
+        function dfs(k) {
+          if (k === 5) {
+            var bench = null;
+            for (var u = 0; u < 6; u++) if (!used[u]) bench = deck[u];
+            var sc = scoreLineup(cur, b);
+            hist[sc.ovr] = (hist[sc.ovr] || 0) + 1;
+            var copy = {};
+            for (var s = 0; s < 5; s++) copy[b.slots[s]] = cur[b.slots[s]];
+            all.push({ ovr: sc.ovr, wins: sc.wins, nat: sc.nat, map: copy, bench: bench });
+            return;
+          }
+          var sk = b.slots[k];
+          for (var i = 0; i < 6; i++) {
+            if (used[i]) continue;
+            used[i] = true; cur[sk] = deck[i];
+            dfs(k + 1);
+            used[i] = false;
+          }
+        }
+        dfs(0);
+        all.sort(function (x, y) { return (y.ovr - x.ovr) || (y.nat - x.nat); });
+        return { count: all.length, best: all[0], worst: all[all.length - 1], hist: hist };
+      }
+
+      function getBoard() {
+        var b = BOARDS[state.boardKey];
+        return { cfg: b, pool: b.pool || BOARDS[b.poolRef].pool };
+      }
+
+      function dealHand(seed) {
+        var info = getBoard();
+        var b = info.cfg, pool = info.pool;
+        for (var att = 0; att < 80; att++) {
+          var rng = mulberry32((seed + att * 7919) >>> 0);
+          var copy = pool.slice();
+          for (var i = copy.length - 1; i > 0; i--) {
+            var j = Math.floor(rng() * (i + 1));
+            var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+          }
+          var hand = copy.slice(0, 6);
+          if (b.specialist && !hand.some(function (c) { return c.pos === b.specialist; })) continue;
+          var sol = solve720(hand, b);
+          if (sol.best.ovr >= 88) return { hand: hand, sol: sol };
+        }
+        var fallback = pool.slice(0, 6);
+        return { hand: fallback, sol: solve720(fallback, b) };
+      }
+
+      function startNew(seed) {
+        state.seed = seed;
+        var dealt = dealHand(seed);
+        state.deck = dealt.hand;
+        state.solved = dealt.sol;
+        state.idx = 0;
+        state.locked = {};
+        state.bench = null;
+        render();
+      }
+
+      function lockSlot(slotKey) {
+        if (state.idx >= 6) return;
+        var card = state.deck[state.idx];
+        if (slotKey === 'BENCH') {
+          if (state.bench) return;
+          state.bench = card;
+        } else {
+          if (state.locked[slotKey]) return;
+          state.locked[slotKey] = card;
+        }
+        state.idx++;
+        render();
+      }
+
+      function render() {
+        var b = getBoard().cfg;
+        document.getElementById('seed-readout').textContent = 'Seed #' + state.seed;
+        var done = state.idx >= 6;
+        if (!done) {
+          var c = state.deck[state.idx];
+          document.getElementById('pick-counter').textContent = 'Pick ' + (state.idx + 1) + ' of 6';
+          document.getElementById('card-num').textContent = c.num;
+          document.getElementById('card-clue').textContent = c.name + ' — ' + c.clue;
+          document.getElementById('card-hint').textContent = 'Choose 1 open slot below before Pick ' + Math.min(6, state.idx + 2) + ' is revealed.';
+          document.getElementById('card-masks').innerHTML = '<span class="mask-pill">Era ??</span><span class="mask-pill">Pos ??</span><span class="mask-pill">OVR ??</span>';
+        } else {
+          document.getElementById('pick-counter').textContent = 'All 6 Cards Revealed';
+          document.getElementById('card-num').textContent = '720';
+          document.getElementById('card-clue').textContent = '720 Permutations Evaluated';
+          document.getElementById('card-hint').textContent = 'Compare your blind locks against the global optimal 5-starter + 1-bench assignment below.';
+          document.getElementById('card-masks').innerHTML = '<span class="mask-pill">Zero Dead-Deal Verified</span>';
+        }
+
+        var grid = document.getElementById('slots-grid');
+        grid.innerHTML = '';
+        b.slots.forEach(function (sk, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          var lk = state.locked[sk];
+          btn.className = 'slot-btn' + (lk ? ' locked' : '');
+          btn.disabled = done || Boolean(lk);
+          var label = sk.toUpperCase();
+          var valText = lk ? (done ? lk.name + ' (' + lk.ovr + ')' : lk.name) : ('[' + (idx + 1) + '] Lock ' + label);
+          btn.innerHTML = '<span class="slot-k">' + label + '</span><span class="slot-v">' + valText + '</span>';
+          btn.addEventListener('click', function () { lockSlot(sk); });
+          grid.appendChild(btn);
+        });
+
+        var bBtn = document.createElement('button');
+        bBtn.type = 'button';
+        bBtn.className = 'slot-btn bench' + (state.bench ? ' locked' : '');
+        bBtn.disabled = done || Boolean(state.bench);
+        bBtn.innerHTML = '<span class="slot-k">BENCH (1x)</span><span class="slot-v">' +
+          (state.bench ? (done ? state.bench.name + ' (' + state.bench.ovr + ')' : state.bench.name) : '[B] Waive / Bench') + '</span>';
+        bBtn.addEventListener('click', function () { lockSlot('BENCH'); });
+        grid.appendChild(bBtn);
+
+        if (!done) {
+          document.getElementById('kpi-user-ovr').textContent = '??';
+          document.getElementById('kpi-opt-ovr').textContent = '??';
+          document.getElementById('kpi-eff').textContent = '??';
+          document.getElementById('kpi-spread').textContent = '720 ready';
+          document.getElementById('hist-box').innerHTML = '';
+          document.getElementById('table-wrap').innerHTML = '';
+          return;
+        }
+
+        var userSc = scoreLineup(state.locked, b);
+        var opt = state.solved.best;
+        var worst = state.solved.worst;
+        var eff = userSc.ovr >= opt.ovr ? 100 : Math.min(99, Math.max(1, Math.round((userSc.wins / Math.max(1, opt.wins)) * 100)));
+
+        document.getElementById('kpi-user-ovr').textContent = userSc.ovr + ' (' + userSc.wins + '-' + (b.games - userSc.wins) + ')';
+        document.getElementById('kpi-opt-ovr').textContent = opt.ovr + ' (' + opt.wins + '-' + (b.games - opt.wins) + ')';
+        document.getElementById('kpi-eff').textContent = eff + '%';
+        document.getElementById('kpi-spread').textContent = worst.ovr + ' to ' + opt.ovr + ' OVR';
+        document.getElementById('solve-caption').textContent =
+          'Checked all ' + state.solved.count + ' permutations: optimal benches ' + opt.bench.name + ' (' + opt.bench.pos + ', ' + opt.bench.ovr + ' OVR).';
+
+        var keys = Object.keys(state.solved.hist).map(Number).sort(function (a, z) { return a - z; });
+        var buckets = [];
+        var step = Math.max(1, Math.ceil(keys.length / 12));
+        for (var k = 0; k < keys.length; k += step) {
+          var slice = keys.slice(k, k + step);
+          var cnt = 0;
+          slice.forEach(function (ov) { cnt += state.solved.hist[ov]; });
+          buckets.push({ label: slice[0] === slice[slice.length - 1] ? String(slice[0]) : (slice[0] + '+'), count: cnt, isOpt: slice.indexOf(opt.ovr) !== -1 });
+        }
+        var maxC = Math.max.apply(null, buckets.map(function (x) { return x.count; }));
+        var histHtml = '';
+        buckets.forEach(function (bk) {
+          var hPct = Math.max(6, Math.round((bk.count / maxC) * 64));
+          histHtml += '<div class="bar-col" title="' + bk.count + ' permutations"><div class="bar-fill' + (bk.isOpt ? ' opt' : '') + '" style="height:' + hPct + 'px"></div><span class="bar-lbl">' + bk.label + '</span></div>';
+        });
+        document.getElementById('hist-box').innerHTML = histHtml;
+
+        var rows = '<table><thead><tr><th>Slot</th><th>Your Blind Lock</th><th>720 Optimal Assignment</th></tr></thead><tbody>';
+        b.slots.forEach(function (sk) {
+          var u = state.locked[sk];
+          var o = opt.map[sk];
+          rows += '<tr><td><strong>' + sk.toUpperCase() + '</strong></td><td>' +
+            (u ? u.name + ' (' + u.pos + ' · ' + u.ovr + ')' : '-') + '</td><td>' +
+            (o ? o.name + ' (' + o.pos + ' · ' + o.ovr + ' · ' + o.era + ')' : '-') + '</td></tr>';
+        });
+        rows += '<tr><td><strong>BENCH</strong></td><td>' +
+          (state.bench ? state.bench.name + ' (' + state.bench.ovr + ')' : '-') + '</td><td>' +
+          (opt.bench ? opt.bench.name + ' (' + opt.bench.ovr + ')' : '-') + '</td></tr></tbody></table>';
+        document.getElementById('table-wrap').innerHTML = rows;
+      }
+
+      document.querySelectorAll('[data-board]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-board]').forEach(function (el) { el.classList.remove('active'); });
+          btn.classList.add('active');
+          state.boardKey = btn.getAttribute('data-board');
+          startNew(state.seed);
+        });
+      });
+
+      document.getElementById('new-seed-btn').addEventListener('click', function () {
+        startNew(Math.floor(100000 + Math.random() * 899999));
+      });
+
+      document.getElementById('auto-solve-btn').addEventListener('click', function () {
+        var b = getBoard().cfg;
+        state.locked = {};
+        for (var i = 0; i < 5; i++) state.locked[b.slots[i]] = state.deck[i];
+        state.bench = state.deck[5];
+        state.idx = 6;
+        render();
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (state.idx >= 6) return;
+        var b = getBoard().cfg;
+        if (e.key >= '1' && e.key <= '5') {
+          var sk = b.slots[Number(e.key) - 1];
+          if (sk && !state.locked[sk]) lockSlot(sk);
+        } else if ((e.key === 'b' || e.key === 'B' || e.key === 's' || e.key === 'S') && !state.bench) {
+          lockSlot('BENCH');
+        }
+      });
+
+      startNew(202619);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+site_name: blind-draft-720-solver
+site_description: Zero-dependency 720-permutation optimal lineup & 5-trait player builder solver for blind sports draft games.
+site_url: https://blind-draft-720-solver.readthedocs.io/en/latest/
+docs_dir: rtd-docs
+theme:
+  name: readthedocs
+nav:
+  - Overview & Solver Math: index.md

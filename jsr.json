@@ -1,0 +1,15 @@
+{
+  "name": "@draftblind/blind-draft-720-solver",
+  "version": "1.0.0",
+  "license": "MIT",
+  "exports": "./src/index.js",
+  "publish": {
+    "include": [
+      "LICENSE",
+      "README.md",
+      "package.json",
+      "jsr.json",
+      "src/**/*.js"
+    ]
+  }
+}

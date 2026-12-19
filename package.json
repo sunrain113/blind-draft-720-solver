@@ -1,0 +1,30 @@
+{
+  "name": "blind-draft-720-solver",
+  "version": "1.0.0",
+  "description": "Zero-dependency 6! (720-permutation) optimal lineup solver, weighted 5-trait player builder scorer, and anti-dead-deal seeded deck generator for blind sports draft games.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test test/solver.test.js"
+  },
+  "homepage": "https://draftblind.com/",
+  "repository": "https://github.com/sunrain113/blind-draft-720-solver",
+  "keywords": [
+    "sports-analytics",
+    "combinatorial-optimization",
+    "permutations",
+    "daily-game",
+    "draft-simulator",
+    "basketball",
+    "soccer",
+    "football"
+  ],
+  "author": "DraftBlind Engineering (https://draftblind.com/)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
