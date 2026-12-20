@@ -1,5 +1,5 @@
 {
-  "name": "@draftblind/blind-draft-720-solver",
+  "name": "@sunrain113/blind-draft-720-solver",
   "version": "1.0.0",
   "license": "MIT",
   "exports": "./src/index.js",
